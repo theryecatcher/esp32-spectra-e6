@@ -6,6 +6,7 @@
 #include "ApplicationConfig.h"
 #include "DisplayType.h"
 #include "HttpDownloader.h"
+#include "ImmichClient.h"
 #include "Screen.h"
 
 RTC_DATA_ATTR static char storedImageETag[128] = "";

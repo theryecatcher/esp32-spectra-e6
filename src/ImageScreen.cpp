@@ -22,13 +22,46 @@ void ImageScreen::storeImageETag(const String& etag) {
 String ImageScreen::getStoredImageETag() { return String(storedImageETag); }
 
 std::unique_ptr<DownloadResult> ImageScreen::download() {
-  String requestUrl = ditheringServiceUrl + "/process?url=" + downloader.urlEncode(String(config.imageUrl)) +
+  String imageUrl;
+
+  // Check if using Immich
+  if (config.hasValidImmichConfig()) {
+    Serial.println("Using Immich to fetch random image");
+
+    ImmichClient immichClient(String(config.immichBaseUrl), String(config.immichApiKey), config.verifySSL);
+    immichClient.setAlbumIds(String(config.immichAlbumIds));
+
+    imageUrl = immichClient.getRandomImageUrl();
+
+    if (imageUrl.length() == 0) {
+      Serial.println("Failed to get image from Immich: " + immichClient.getLastError());
+      // Return error result
+      auto result = std::unique_ptr<DownloadResult>(new DownloadResult());
+      result->httpCode = -1;
+      return result;
+    }
+
+    Serial.println("Selected Immich image URL: " + imageUrl);
+  } else {
+    // Use configured static image URL
+    imageUrl = String(config.imageUrl);
+    Serial.println("Using static image URL");
+  }
+
+  String requestUrl = ditheringServiceUrl + "/process?url=" + downloader.urlEncode(imageUrl) +
                       "&width=" + String(display.width()) + "&height=" + String(display.height()) +
                       "&dither=true&normalize=false&colors=000000,ffffff,e6e600,cc0000,0033cc,00cc00";
 
   String storedETag = getStoredImageETag();
   Serial.println("Using stored ETag for request: '" + storedETag + "'");
-  auto result = downloader.download(requestUrl, storedETag);
+
+  // Configure HTTP options for Immich
+  HttpOptions options;
+  options.cachedETag = storedETag;
+  options.verifySSL = config.verifySSL;
+  options.expectBMP = true;
+
+  auto result = downloader.downloadWithOptions(requestUrl, options);
 
   if (result->etag.length() > 0) {
     storeImageETag(result->etag);

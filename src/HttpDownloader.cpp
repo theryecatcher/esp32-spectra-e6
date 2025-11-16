@@ -7,6 +7,12 @@ HttpDownloader::HttpDownloader() {}
 HttpDownloader::~HttpDownloader() {}
 
 std::unique_ptr<DownloadResult> HttpDownloader::download(const String& url, const String& cachedETag) {
+  HttpOptions options;
+  options.cachedETag = cachedETag;
+  return downloadWithOptions(url, options);
+}
+
+std::unique_ptr<DownloadResult> HttpDownloader::downloadWithOptions(const String& url, const HttpOptions& options) {
   HTTPClient http;
   auto result = std::unique_ptr<DownloadResult>(new DownloadResult());
 
@@ -15,8 +21,20 @@ std::unique_ptr<DownloadResult> HttpDownloader::download(const String& url, cons
   http.begin(url);
   http.setTimeout(10000);
 
-  if (cachedETag.length() > 0) {
-    http.addHeader("If-None-Match", cachedETag);
+  // Set SSL verification
+  if (!options.verifySSL) {
+    http.setInsecure();
+    Serial.println("SSL verification disabled");
+  }
+
+  // Add custom headers
+  for (const auto& header : options.headers) {
+    http.addHeader(header.first, header.second);
+    Serial.printf("Added header: %s: %s\n", header.first.c_str(), header.second.c_str());
+  }
+
+  if (options.cachedETag.length() > 0) {
+    http.addHeader("If-None-Match", options.cachedETag);
   }
 
   const char* headerKeys[] = {"Content-Type", "Transfer-Encoding", "ETag"};
@@ -44,13 +62,16 @@ std::unique_ptr<DownloadResult> HttpDownloader::download(const String& url, cons
     result->etag = newETag;
   }
 
-  String contentType = http.header("Content-Type");
-  contentType.toLowerCase();
-  if (!contentType.isEmpty() && contentType != "image/bmp") {
-    Serial.println("Unexpected content type: " + contentType);
-    http.end();
-    result->httpCode = -1;
-    return result;
+  // Only check content type if we expect BMP
+  if (options.expectBMP) {
+    String contentType = http.header("Content-Type");
+    contentType.toLowerCase();
+    if (!contentType.isEmpty() && contentType != "image/bmp") {
+      Serial.println("Unexpected content type: " + contentType);
+      http.end();
+      result->httpCode = -1;
+      return result;
+    }
   }
 
   String transferEncoding = http.header("Transfer-Encoding");

@@ -13,11 +13,16 @@ struct Configuration {
   String ssid;
   String password;
   String imageUrl;
+  String immichBaseUrl;
+  String immichApiKey;
+  String immichAlbumIds;
+  bool useImmich;
+  bool verifySSL;
 
-  Configuration() = default;
+  Configuration() : useImmich(false), verifySSL(true) {}
 
   Configuration(const String &ssid, const String &password, const String &imageUrl)
-      : ssid(ssid), password(password), imageUrl(imageUrl) {}
+      : ssid(ssid), password(password), imageUrl(imageUrl), useImmich(false), verifySSL(true) {}
 };
 
 using OnSaveCallback = std::function<void(const Configuration &config)>;

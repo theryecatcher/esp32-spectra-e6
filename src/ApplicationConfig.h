@@ -15,12 +15,25 @@ struct ApplicationConfig {
   char wifiPassword[64];
   char imageUrl[300];
 
+  // Immich configuration
+  char immichBaseUrl[200];
+  char immichApiKey[100];
+  char immichAlbumIds[200];
+  bool useImmich;
+  bool verifySSL;
+
   static const int DISPLAY_ROTATION = 2;
 
   ApplicationConfig() {
     memset(wifiSSID, 0, sizeof(wifiSSID));
     memset(wifiPassword, 0, sizeof(wifiPassword));
     memset(imageUrl, 0, sizeof(imageUrl));
+    memset(immichBaseUrl, 0, sizeof(immichBaseUrl));
+    memset(immichApiKey, 0, sizeof(immichApiKey));
+    memset(immichAlbumIds, 0, sizeof(immichAlbumIds));
+
+    useImmich = false;
+    verifySSL = true;
 
     strncpy(wifiSSID, DEFAULT_WIFI_SSID, sizeof(wifiSSID) - 1);
     strncpy(wifiPassword, DEFAULT_WIFI_PASSWORD, sizeof(wifiPassword) - 1);
@@ -28,4 +41,8 @@ struct ApplicationConfig {
   }
 
   bool hasValidWiFiCredentials() const { return strlen(wifiSSID) > 0 && strlen(wifiPassword) > 0; }
+
+  bool hasValidImmichConfig() const {
+    return useImmich && strlen(immichBaseUrl) > 0 && strlen(immichApiKey) > 0 && strlen(immichAlbumIds) > 0;
+  }
 };

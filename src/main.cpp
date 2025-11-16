@@ -45,7 +45,16 @@ int displayCurrentScreen(bool wifiConnected) {
     ConfigurationScreen configurationScreen(display);
     configurationScreen.render();
 
-    Configuration currentConfig = Configuration(appConfig->wifiSSID, appConfig->wifiPassword, appConfig->imageUrl);
+    Configuration currentConfig;
+    currentConfig.ssid = String(appConfig->wifiSSID);
+    currentConfig.password = String(appConfig->wifiPassword);
+    currentConfig.imageUrl = String(appConfig->imageUrl);
+    currentConfig.immichBaseUrl = String(appConfig->immichBaseUrl);
+    currentConfig.immichApiKey = String(appConfig->immichApiKey);
+    currentConfig.immichAlbumIds = String(appConfig->immichAlbumIds);
+    currentConfig.useImmich = appConfig->useImmich;
+    currentConfig.verifySSL = appConfig->verifySSL;
+
     ConfigurationServer configurationServer(currentConfig);
 
     configurationServer.run(updateConfiguration);
@@ -80,13 +89,37 @@ void updateConfiguration(const Configuration& config) {
     return;
   }
 
+  if (config.immichBaseUrl.length() >= sizeof(appConfig->immichBaseUrl)) {
+    Serial.println("Error: Immich Base URL too long, maximum length is " + String(sizeof(appConfig->immichBaseUrl) - 1));
+    return;
+  }
+
+  if (config.immichApiKey.length() >= sizeof(appConfig->immichApiKey)) {
+    Serial.println("Error: Immich API Key too long, maximum length is " + String(sizeof(appConfig->immichApiKey) - 1));
+    return;
+  }
+
+  if (config.immichAlbumIds.length() >= sizeof(appConfig->immichAlbumIds)) {
+    Serial.println("Error: Immich Album IDs too long, maximum length is " + String(sizeof(appConfig->immichAlbumIds) - 1));
+    return;
+  }
+
   memset(appConfig->wifiSSID, 0, sizeof(appConfig->wifiSSID));
   memset(appConfig->wifiPassword, 0, sizeof(appConfig->wifiPassword));
   memset(appConfig->imageUrl, 0, sizeof(appConfig->imageUrl));
+  memset(appConfig->immichBaseUrl, 0, sizeof(appConfig->immichBaseUrl));
+  memset(appConfig->immichApiKey, 0, sizeof(appConfig->immichApiKey));
+  memset(appConfig->immichAlbumIds, 0, sizeof(appConfig->immichAlbumIds));
 
   strncpy(appConfig->wifiSSID, config.ssid.c_str(), sizeof(appConfig->wifiSSID) - 1);
   strncpy(appConfig->wifiPassword, config.password.c_str(), sizeof(appConfig->wifiPassword) - 1);
   strncpy(appConfig->imageUrl, config.imageUrl.c_str(), sizeof(appConfig->imageUrl) - 1);
+  strncpy(appConfig->immichBaseUrl, config.immichBaseUrl.c_str(), sizeof(appConfig->immichBaseUrl) - 1);
+  strncpy(appConfig->immichApiKey, config.immichApiKey.c_str(), sizeof(appConfig->immichApiKey) - 1);
+  strncpy(appConfig->immichAlbumIds, config.immichAlbumIds.c_str(), sizeof(appConfig->immichAlbumIds) - 1);
+
+  appConfig->useImmich = config.useImmich;
+  appConfig->verifySSL = config.verifySSL;
 
   // Save configuration to persistent storage
   bool saved = configStorage.save(*appConfig);
@@ -99,6 +132,12 @@ void updateConfiguration(const Configuration& config) {
   Serial.println("Configuration updated");
   Serial.println("WiFi SSID: " + String(appConfig->wifiSSID));
   Serial.println("Image URL: " + String(strlen(appConfig->imageUrl) > 0 ? appConfig->imageUrl : "[NOT SET]"));
+  Serial.printf("Use Immich: %s\n", appConfig->useImmich ? "Yes" : "No");
+  if (appConfig->useImmich) {
+    Serial.println("Immich Base URL: " + String(appConfig->immichBaseUrl));
+    Serial.println("Immich Album IDs: " + String(appConfig->immichAlbumIds));
+    Serial.printf("Verify SSL: %s\n", appConfig->verifySSL ? "Yes" : "No");
+  }
 
   Serial.println("Rebooting device to apply new configuration...");
   delay(1000);

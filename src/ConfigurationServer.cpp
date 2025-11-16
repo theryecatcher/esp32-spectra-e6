@@ -131,7 +131,41 @@ void ConfigurationServer::handleSave(AsyncWebServerRequest *request) {
       config.imageUrl = request->getParam("imageUrl", true)->value();
     }
 
+    // Parse Immich configuration
+    if (request->hasParam("useImmich", true)) {
+      String useImmichValue = request->getParam("useImmich", true)->value();
+      config.useImmich = (useImmichValue == "true" || useImmichValue == "1");
+    } else {
+      config.useImmich = false;
+    }
+
+    if (request->hasParam("immichBaseUrl", true)) {
+      config.immichBaseUrl = request->getParam("immichBaseUrl", true)->value();
+    }
+
+    if (request->hasParam("immichApiKey", true)) {
+      config.immichApiKey = request->getParam("immichApiKey", true)->value();
+    }
+
+    if (request->hasParam("immichAlbumIds", true)) {
+      config.immichAlbumIds = request->getParam("immichAlbumIds", true)->value();
+    }
+
+    if (request->hasParam("verifySSL", true)) {
+      String verifySSLValue = request->getParam("verifySSL", true)->value();
+      config.verifySSL = (verifySSLValue == "true" || verifySSLValue == "1");
+    } else {
+      config.verifySSL = true;
+    }
+
     Serial.println("Configuration received");
+    Serial.printf("Use Immich: %s\n", config.useImmich ? "Yes" : "No");
+    if (config.useImmich) {
+      Serial.println("Immich Base URL: " + config.immichBaseUrl);
+      Serial.println("Immich Album IDs: " + config.immichAlbumIds);
+      Serial.printf("Verify SSL: %s\n", config.verifySSL ? "Yes" : "No");
+    }
+
     request->send(200, "text/plain", "OK");
 
     onSaveCallback(config);
@@ -167,6 +201,11 @@ String ConfigurationServer::getConfigurationPage() {
   html.replace("{{CURRENT_SSID}}", currentConfiguration.ssid);
   html.replace("{{CURRENT_PASSWORD}}", currentConfiguration.password);
   html.replace("{{CURRENT_IMAGE_URL}}", currentConfiguration.imageUrl);
+  html.replace("{{CURRENT_IMMICH_BASE_URL}}", currentConfiguration.immichBaseUrl);
+  html.replace("{{CURRENT_IMMICH_API_KEY}}", currentConfiguration.immichApiKey);
+  html.replace("{{CURRENT_IMMICH_ALBUM_IDS}}", currentConfiguration.immichAlbumIds);
+  html.replace("{{USE_IMMICH_CHECKED}}", currentConfiguration.useImmich ? "checked" : "");
+  html.replace("{{VERIFY_SSL_CHECKED}}", currentConfiguration.verifySSL ? "checked" : "");
   return html;
 }
 

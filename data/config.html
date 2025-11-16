@@ -313,7 +313,7 @@
                     value="{{CURRENT_PASSWORD}}" autocomplete="off" autocapitalize="none" autocorrect="off">
             </div>
 
-            <div class="form-group">
+            <div class="form-group" id="imageUrlGroup">
                 <label for="imageUrl">Image URL <span class="optional-label">(optional)</span></label>
                 <input type="text" id="imageUrl" name="imageUrl"
                     placeholder="Enter full image URL (e.g., https://example.com/image.jpg)"
@@ -324,6 +324,60 @@
                 </small>
             </div>
 
+            <div class="form-group">
+                <label style="display: flex; align-items: center; cursor: pointer;">
+                    <input type="checkbox" id="useImmich" name="useImmich" value="true" {{USE_IMMICH_CHECKED}}
+                        style="width: auto; margin-right: 10px; cursor: pointer;">
+                    <span>Use Immich for images</span>
+                </label>
+                <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">
+                    Enable to fetch random images from your Immich photo library instead of a static URL.
+                </small>
+            </div>
+
+            <div id="immichFields" style="display: none;">
+                <div class="form-group">
+                    <label for="immichBaseUrl">Immich Server URL</label>
+                    <input type="text" id="immichBaseUrl" name="immichBaseUrl"
+                        placeholder="https://immich.example.com" value="{{CURRENT_IMMICH_BASE_URL}}"
+                        autocomplete="off" autocapitalize="none" autocorrect="off">
+                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">
+                        Your Immich server base URL (e.g., https://immich.mydomain.com)
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="immichApiKey">Immich API Key</label>
+                    <input type="password" id="immichApiKey" name="immichApiKey"
+                        placeholder="Enter your Immich API key" value="{{CURRENT_IMMICH_API_KEY}}"
+                        autocomplete="off" autocapitalize="none" autocorrect="off">
+                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">
+                        Generate an API key in Immich settings under Account Settings → API Keys
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="immichAlbumIds">Album IDs</label>
+                    <input type="text" id="immichAlbumIds" name="immichAlbumIds"
+                        placeholder="album-uuid-1, album-uuid-2" value="{{CURRENT_IMMICH_ALBUM_IDS}}"
+                        autocomplete="off" autocapitalize="none" autocorrect="off">
+                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">
+                        Comma-separated list of album IDs. Find album IDs in the album URL in Immich.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; cursor: pointer;">
+                        <input type="checkbox" id="verifySSL" name="verifySSL" value="true" {{VERIFY_SSL_CHECKED}}
+                            style="width: auto; margin-right: 10px; cursor: pointer;">
+                        <span>Verify SSL certificates</span>
+                    </label>
+                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">
+                        Uncheck this if using self-signed certificates (not recommended for production).
+                    </small>
+                </div>
+            </div>
+
             <button type="submit" class="btn" id="submitBtn">Save Configuration</button>
         </form>
     </div>
@@ -332,6 +386,28 @@
         // Prevent zoom on iOS when focusing inputs
         document.addEventListener('touchstart', function () { }, { passive: true });
 
+        // Toggle Immich fields visibility
+        function toggleImmichFields() {
+            const useImmich = document.getElementById('useImmich').checked;
+            const immichFields = document.getElementById('immichFields');
+            const imageUrlGroup = document.getElementById('imageUrlGroup');
+
+            if (useImmich) {
+                immichFields.style.display = 'block';
+                imageUrlGroup.style.display = 'none';
+            } else {
+                immichFields.style.display = 'none';
+                imageUrlGroup.style.display = 'block';
+            }
+        }
+
+        // Initialize Immich fields visibility on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            toggleImmichFields();
+        });
+
+        // Toggle Immich fields when checkbox changes
+        document.getElementById('useImmich').addEventListener('change', toggleImmichFields);
 
         document.getElementById('configForm').addEventListener('submit', async function (e) {
             e.preventDefault();
@@ -341,6 +417,11 @@
             const ssid = document.getElementById('ssid').value;
             const password = document.getElementById('password').value;
             const imageUrl = document.getElementById('imageUrl').value;
+            const useImmich = document.getElementById('useImmich').checked;
+            const immichBaseUrl = document.getElementById('immichBaseUrl').value;
+            const immichApiKey = document.getElementById('immichApiKey').value;
+            const immichAlbumIds = document.getElementById('immichAlbumIds').value;
+            const verifySSL = document.getElementById('verifySSL').checked;
 
             submitBtn.disabled = true;
             submitBtn.textContent = 'Saving...';
@@ -353,6 +434,11 @@
                 formData.append('ssid', ssid);
                 formData.append('password', password);
                 formData.append('imageUrl', imageUrl);
+                formData.append('useImmich', useImmich ? 'true' : 'false');
+                formData.append('immichBaseUrl', immichBaseUrl);
+                formData.append('immichApiKey', immichApiKey);
+                formData.append('immichAlbumIds', immichAlbumIds);
+                formData.append('verifySSL', verifySSL ? 'true' : 'false');
 
                 const response = await fetch('/save', {
                     method: 'POST',
